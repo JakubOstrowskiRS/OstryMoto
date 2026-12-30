@@ -1,17 +1,83 @@
 # OstryMoto
 
-Strona kanału motocyklowego. Projekt studencki korzysta z trzech frameworków. Pliki bibliotek są w folderze `vendor/`.
+Aplikacja kanału motocyklowego. Strona główna zostaje wizytówką, a dziennik tras jest osobną stroną dynamiczną. Dane wyjazdów i wiadomości z formularza są w bazie SQLite i przechodzą przez API REST.
 
-## Frameworki
+## Co poprawiono po odmowie
 
-| Framework | Wersja | Do czego służy |
+Oddana wcześniej wersja była statyczną stroną. Ta wersja ma serwer, bazę i testy.
+
+| Zarzut | Gdzie to jest teraz |
+| --- | --- |
+| Brak frameworka z warstwą serwerową | Flask, kategoria A |
+| jQuery nie jest frameworkiem testowym | pytest, kategoria C |
+| Brak API REST, CRUD i bazy | `/api/rides`, SQLite, operacje GET, POST, PUT, DELETE |
+| Jedna strona, brak strony dynamicznej | `/trasy` pobiera dane z API |
+| Brak formularza z walidacją i integracji z API | formularz wyjazdu i formularz kontaktu |
+| Brak testów, `.env`, audytu i wersji produkcyjnej | pytest, `.env.example`, `pip-audit`, Waitress |
+
+## Podział na części projektu
+
+| Część | Punkty | Co jest w projekcie |
 | --- | --- | --- |
-| Bootstrap | 5.3.3 | Menu na telefonie, formularz kontaktu, okna modalne |
-| jQuery | 3.7.1 | Linki z `config.js`, rok w stopce, wysyłka formularza |
-| Vue | 3.5.13 | Dziennik tras: filtry, licznik kilometrów, okno ze zdjęciem |
+| 1. Aplikacja i API REST | 25 | Flask, SQLite, endpointy CRUD dla tras, zapis formularza kontaktu |
+| 2. Interfejs z frameworkiem UI | 30 | Bootstrap: nawigacja, siatka galerii i tras, formularze, modale, widok mobilny |
+| 3. Testy, bezpieczeństwo i uruchomienie | 25 | pytest, `.env`, audyt zależności, nagłówki HTTP, kod edycji, start produkcyjny |
 
-## Gdzie to widać w kodzie
+## Frameworki z trzech kategorii
 
-- Bootstrap: `vendor/bootstrap.min.css`, `vendor/bootstrap.bundle.min.js` — nawigacja, formularz `#contact-form`, modale
-- jQuery: `vendor/jquery.min.js`, logika w `main.js`
-- Vue: `vendor/vue.global.prod.js`, dziennik tras w `trasy.js`
+| Kategoria | Framework | Wersja | Rola w projekcie |
+| --- | --- | --- | --- |
+| A — aplikacja z warstwą serwerową | Flask | 3.1.3 | Serwer, API REST, CRUD, baza SQLite |
+| B — interfejs | Bootstrap | 5.3.3 | Menu, formularze, okna modalne |
+| C — testy | pytest | 9.2.0 | Testy automatyczne API i strony `/trasy` |
+
+Vue 3 pobiera i zapisuje trasy przez API. jQuery obsługuje linki z `config.js` i wysyłkę formularza kontaktu. Żaden z nich nie zastępuje kategorii A, B ani C.
+
+## Uruchomienie
+
+Wymagany jest Python 3.11 lub nowszy.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe run.py
+```
+
+Strona: http://127.0.0.1:8080/  
+Dziennik tras: http://127.0.0.1:8080/trasy  
+Dokumentacja API: http://127.0.0.1:8080/dokumentacja
+
+Plik `.env` nie trafia do repozytorium. Wzór jest w `.env.example`.
+
+## Wersja produkcyjna
+
+W `.env` ustaw `FLASK_ENV=production` oraz własne `SECRET_KEY` i `ADMIN_TOKEN`, potem uruchom ponownie `run.py`. W tym trybie aplikacja startuje na serwerze Waitress, bez trybu debug. Start z domyślnymi kluczami jest blokowany.
+
+Odczyt tras jest publiczny. Dodawanie, edycja i usuwanie wymagają nagłówka `X-Admin-Token` zgodnego z `ADMIN_TOKEN`. Na stronie `/trasy` ten kod wpisuje się w polu „Kod edycji”. Po skopiowaniu `.env.example` kod edycji to wartość `ADMIN_TOKEN`, czyli `zmien-ten-kod`. Plik `.env` nie jest serwowany przez aplikację.
+
+## API
+
+| Metoda | Adres | Działanie |
+| --- | --- | --- |
+| GET | `/api/rides` | Lista wyjazdów, filtr `?cat=tor`, sortowanie `?sort=km` |
+| GET | `/api/rides/<id>` | Jeden wyjazd |
+| GET | `/api/stats` | Liczba wyjazdów, kilometry i kategorie |
+| POST | `/api/rides` | Dodanie wyjazdu |
+| PUT | `/api/rides/<id>` | Edycja wyjazdu |
+| DELETE | `/api/rides/<id>` | Usunięcie wyjazdu |
+| POST | `/api/contact` | Zapis wiadomości z formularza |
+| GET | `/api/messages` | Lista wiadomości, wymaga kodu edycji |
+
+Błędne dane formularza wracają z kodem 400 i opisem pól.
+
+## Testy i audyt zależności
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m pip_audit -r requirements.txt
+```
+
+Testy sprawdzają listę, filtr, sortowanie, statystyki, pełny CRUD, walidację, ochronę zapisu, nagłówki bezpieczeństwa i strony `/trasy` oraz `/dokumentacja`.
+
+Ostatni audyt `requirements.txt` nie wykazał znanych podatności.

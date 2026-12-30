@@ -46,10 +46,36 @@ $(function () {
       $(form).addClass("was-validated");
       return;
     }
-    $("#contactModalName").text($("#contact-name").val());
-    bootstrap.Modal.getOrCreateInstance(document.getElementById("contactModal")).show();
-    form.reset();
-    $(form).removeClass("was-validated");
+
+    var payload = {
+      name: $("#contact-name").val(),
+      email: $("#contact-email").val(),
+      message: $("#contact-message").val(),
+    };
+
+    fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then(function (response) {
+        return response.json().then(function (body) {
+          return { ok: response.ok, body: body };
+        });
+      })
+      .then(function (result) {
+        if (!result.ok) {
+          $(form).addClass("was-validated");
+          return;
+        }
+        $("#contactModalName").text(result.body.name);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("contactModal")).show();
+        form.reset();
+        $(form).removeClass("was-validated");
+      })
+      .catch(function () {
+        $(form).addClass("was-validated");
+      });
   });
 
   $("#mainNav .nav-link").on("click", function () {

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Dokumentacja API REST aplikacji OstryMoto." />
+    <title>API REST — OstryMoto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/vendor/bootstrap.min.css" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body data-bs-theme="dark">
+    <div class="grain" aria-hidden="true"></div>
+    <header class="site-header navbar navbar-expand-md">
+      <a class="logo navbar-brand" href="/">Ostry<span></span>Moto</a>
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#mainNav"
+        aria-controls="mainNav"
+        aria-expanded="false"
+        aria-label="Otwórz menu"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <nav class="nav collapse navbar-collapse" id="mainNav" aria-label="Główna nawigacja">
+        <div class="navbar-nav ms-md-auto">
+          <a class="nav-link" href="/#galeria">Galeria</a>
+          <a class="nav-link" href="/trasy">Trasy</a>
+          <a class="nav-link" href="/dokumentacja">API</a>
+          <a class="nav-link" href="/#kontakt">Kontakt</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="section" id="api-docs">
+        <div class="section__head">
+          <h1>API REST</h1>
+          <p>Dane są w bazie SQLite. Poniższe liczby pochodzą z działającego endpointu statystyk.</p>
+        </div>
+
+        <div v-if="stats" class="row g-3 api-stats">
+          <div class="col-md-4">
+            <div class="card api-card">
+              <div class="card-body">
+                <p class="card-label">Wyjazdy</p>
+                <p class="card-value">{{ stats.rides }}</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card api-card">
+              <div class="card-body">
+                <p class="card-label">Kilometry</p>
+                <p class="card-value">{{ stats.km }}</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card api-card">
+              <div class="card-body">
+                <p class="card-label">Kategorie</p>
+                <p class="card-value">{{ stats.categories.length }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div v-else-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
+        <div v-else class="api-loading">
+          <div class="spinner-border text-light" role="status">
+            <span class="visually-hidden">Ładowanie statystyk</span>
+          </div>
+        </div>
+
+        <div class="table-responsive api-table">
+          <table class="table table-dark table-striped align-middle">
+            <thead>
+              <tr>
+                <th>Metoda</th>
+                <th>Adres</th>
+                <th>Działanie</th>
+                <th>Dostęp</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>GET</td><td>/api/health</td><td>Stan aplikacji</td><td>publiczny</td></tr>
+              <tr><td>GET</td><td>/api/rides</td><td>Lista, filtr <code>?cat=tor</code>, sortowanie <code>?sort=km</code></td><td>publiczny</td></tr>
+              <tr><td>GET</td><td>/api/rides/&lt;id&gt;</td><td>Jeden wyjazd</td><td>publiczny</td></tr>
+              <tr><td>GET</td><td>/api/stats</td><td>Liczba wyjazdów, kilometry i kategorie</td><td>publiczny</td></tr>
+              <tr><td>POST</td><td>/api/rides</td><td>Dodanie wyjazdu</td><td>kod edycji</td></tr>
+              <tr><td>PUT</td><td>/api/rides/&lt;id&gt;</td><td>Edycja wyjazdu</td><td>kod edycji</td></tr>
+              <tr><td>DELETE</td><td>/api/rides/&lt;id&gt;</td><td>Usunięcie wyjazdu</td><td>kod edycji</td></tr>
+              <tr><td>POST</td><td>/api/contact</td><td>Zapis wiadomości z formularza</td><td>publiczny</td></tr>
+              <tr><td>GET</td><td>/api/messages</td><td>Lista zapisanych wiadomości</td><td>kod edycji</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>© <span id="year"></span> — strona kanału motocyklowego.</p>
+      <p class="stack-note">Projekt studencki: Flask, Bootstrap 5, pytest.</p>
+    </footer>
+
+    <script src="/vendor/jquery.min.js"></script>
+    <script src="/vendor/bootstrap.bundle.min.js"></script>
+    <script src="/vendor/vue.global.prod.js"></script>
+    <script src="/config.js"></script>
+    <script src="/main.js"></script>
+    <script src="/api-docs.js"></script>
+  </body>
+</html>

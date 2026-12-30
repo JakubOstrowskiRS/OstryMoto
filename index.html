@@ -10,9 +10,10 @@
     <title>OstryMoto — motocykle & lifestyle</title>
     <!--
       Frameworki projektu (studia):
-      1. Bootstrap 5 — nawigacja, formularz, okna modalne
-      2. jQuery — linki z konfiguracji i obsługa formularza
-      3. Vue 3 — dziennik tras z filtrem i licznikiem kilometrów
+      1. Flask — warstwa serwerowa, API REST, CRUD i baza SQLite
+      2. Bootstrap 5 — nawigacja, formularze, okna modalne
+      3. pytest — testy automatyczne API
+      Vue 3 pobiera dziennik tras z API.
     -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,7 +27,7 @@
   <body data-bs-theme="dark">
     <div class="grain" aria-hidden="true"></div>
     <header class="site-header navbar navbar-expand-md">
-      <a class="logo navbar-brand" href="#top">Ostry<span></span>Moto</a>
+      <a class="logo navbar-brand" href="/">Ostry<span></span>Moto</a>
       <button
         class="navbar-toggler"
         type="button"
@@ -43,7 +44,8 @@
           <a class="nav-link" href="#galeria">Galeria</a>
           <a class="nav-link" href="#wideo">Wideo</a>
           <a class="nav-link" href="#social">Social</a>
-          <a class="nav-link" href="#trasy">Trasy</a>
+          <a class="nav-link" href="/trasy">Trasy</a>
+          <a class="nav-link" href="/dokumentacja">API</a>
           <a class="nav-link" href="#kontakt">Kontakt</a>
         </div>
       </nav>
@@ -75,47 +77,47 @@
         <div class="section__head">
           <h2>Galeria</h2>
         </div>
-        <div class="gallery">
-          <figure class="gallery__item">
+        <div class="gallery row g-3">
+          <figure class="gallery__item col-6">
             <img src="img/08-cbr-bok.jpg" alt="Honda CBR z boku na torze" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/02-sunset-helmet.png" alt="Kask na tle zachodu słońca" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/01-cbr-port.png" alt="Honda CBR na nabrzeżu" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/07-tor-zakret.jpg" alt="Czerwona CBR w zakręcie na torze" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/05-two-bikes.png" alt="Dwie Hondy na nadmorskiej trasie" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/13-luk.jpg" alt="CBR w łuku przy trawie" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/09-dwoch-na-torze.jpg" alt="Dwóch zawodników na torze" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/04-gas-station.png" alt="CBR na stacji benzynowej o zmierzchu" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/06-mirror-river.png" alt="Lusterko motocykla na tle rzeki" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/10-tor-opony.jpg" alt="CBR przy bandzie z opon" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/03-two-riders.png" alt="Dwóch motocyklistów na drodze" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/11-warsztat.jpg" alt="Motocykl rozebrany w warsztacie" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/12-garaz-cbr.jpg" alt="CBR w garażu na stojaku" loading="lazy" />
           </figure>
-          <figure class="gallery__item">
+          <figure class="gallery__item col-6">
             <img src="img/14-garaz-rama.jpg" alt="Rozłożona maszyna w garażu" loading="lazy" />
           </figure>
         </div>
@@ -176,7 +178,8 @@
       <section class="section section--accent" id="trasy">
         <div class="section__head">
           <h2>Dziennik tras</h2>
-          <p>Tor, droga i garaż. Filtr zostawia równy zestaw, a licznik sumuje kilometry.</p>
+          <p>Wyjazdy są w bazie. Pełna obsługa dziennika jest na osobnej stronie.</p>
+          <p><a class="btn btn--ghost" href="/trasy">Otwórz dziennik tras</a></p>
         </div>
 
         <div id="trasy-app" class="rides-app">
@@ -196,11 +199,11 @@
             <p class="rides-stats">{{ filtered.length }} wyjazdów · {{ totalKm }} km</p>
           </div>
 
-          <ul class="ride-grid">
-            <li v-for="ride in filtered" :key="ride.id">
+          <ul class="ride-grid row g-3">
+            <li class="col-6 col-md-4" v-for="ride in filtered" :key="ride.id">
               <article class="ride-card">
                 <button type="button" class="ride-card__hit" @click="open(ride)">
-                  <img :src="ride.image" :alt="ride.tag" />
+                  <img :src="'/' + ride.image" :alt="ride.tag" />
                   <span class="ride-card__body">
                     <span class="ride-card__tag">{{ ride.tag }}</span>
                     <span class="ride-card__km">{{ ride.km }} km</span>
@@ -220,7 +223,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
                   </div>
                   <div class="modal-body" v-if="selected">
-                    <img class="ride-modal__img" :src="selected.image" :alt="selected.tag" />
+                    <img class="ride-modal__img" :src="'/' + selected.image" :alt="selected.tag" />
                     <p class="ride-modal__km">{{ selected.km }} km · {{ selected.tag }}</p>
                   </div>
                   <div class="modal-footer">
@@ -270,7 +273,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
           </div>
           <div class="modal-body">
-            <p>Dzięki, <strong id="contactModalName"></strong>. To wersja demonstracyjna — wiadomość nie wychodzi na serwer, ale formularz przeszedł walidację.</p>
+            <p>Dzięki, <strong id="contactModalName"></strong>. Wiadomość przeszła walidację i została zapisana.</p>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn--primary" data-bs-dismiss="modal">OK</button>
@@ -281,7 +284,7 @@
 
     <footer class="site-footer">
       <p>© <span id="year"></span> — strona kanału motocyklowego.</p>
-      <p class="stack-note">Projekt studencki: Bootstrap 5, jQuery, Vue 3.</p>
+      <p class="stack-note">Projekt studencki: Flask, Bootstrap 5, pytest. Vue 3 pobiera trasy z API.</p>
     </footer>
 
     <script src="vendor/jquery.min.js"></script>

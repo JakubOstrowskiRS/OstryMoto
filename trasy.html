@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Dziennik tras OstryMoto — wyjazdy zapisane w bazie i obsługiwane przez API." />
+    <title>Dziennik tras — OstryMoto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/vendor/bootstrap.min.css" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body data-bs-theme="dark">
+    <div class="grain" aria-hidden="true"></div>
+    <header class="site-header navbar navbar-expand-md">
+      <a class="logo navbar-brand" href="/">Ostry<span></span>Moto</a>
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#mainNav"
+        aria-controls="mainNav"
+        aria-expanded="false"
+        aria-label="Otwórz menu"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <nav class="nav collapse navbar-collapse" id="mainNav" aria-label="Główna nawigacja">
+        <div class="navbar-nav ms-md-auto">
+          <a class="nav-link" href="/#galeria">Galeria</a>
+          <a class="nav-link" href="/#wideo">Wideo</a>
+          <a class="nav-link" href="/#social">Social</a>
+          <a class="nav-link" href="/trasy">Trasy</a>
+          <a class="nav-link" href="/dokumentacja">API</a>
+          <a class="nav-link" href="/#kontakt">Kontakt</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="section section--accent" id="trasy">
+        <div class="section__head">
+          <h1>Dziennik tras</h1>
+          <p>Lista pochodzi z bazy. Możesz dodać, poprawić albo usunąć wyjazd.</p>
+        </div>
+
+        <div id="trasy-manage" class="rides-app">
+          <form id="ride-form" class="ride-form" novalidate @submit.prevent="saveRide">
+            <h2>{{ editingId ? "Edycja wyjazdu" : "Nowy wyjazd" }}</h2>
+            <div class="row g-3">
+              <div class="col-md-3">
+                <label class="form-label" for="ride-token">Kod edycji</label>
+                <input
+                  id="ride-token"
+                  class="form-control"
+                  type="password"
+                  autocomplete="off"
+                  v-model="adminToken"
+                  :class="{ 'is-invalid': formErrors.token }"
+                />
+                <div class="invalid-feedback">{{ formErrors.token }}</div>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label" for="ride-cat">Kategoria</label>
+                <select
+                  id="ride-cat"
+                  class="form-select"
+                  v-model="form.cat"
+                  :class="{ 'is-invalid': formErrors.cat }"
+                >
+                  <option value="tor">Tor</option>
+                  <option value="ekipa">Ekipa</option>
+                  <option value="garaz">Garaż</option>
+                </select>
+                <div class="invalid-feedback">{{ formErrors.cat }}</div>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label" for="ride-km">Kilometry</label>
+                <input
+                  id="ride-km"
+                  class="form-control"
+                  type="number"
+                  min="1"
+                  max="2000"
+                  v-model="form.km"
+                  :class="{ 'is-invalid': formErrors.km }"
+                />
+                <div class="invalid-feedback">{{ formErrors.km }}</div>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label" for="ride-image">Zdjęcie</label>
+                <select
+                  id="ride-image"
+                  class="form-select"
+                  v-model="form.image"
+                  :class="{ 'is-invalid': formErrors.image }"
+                >
+                  <option v-for="image in images" :key="image.value" :value="image.value">{{ image.label }}</option>
+                </select>
+                <div class="invalid-feedback">{{ formErrors.image }}</div>
+              </div>
+            </div>
+            <div class="ride-form__actions">
+              <button class="btn btn--primary" type="submit" :disabled="saving">
+                {{ editingId ? "Zapisz zmiany" : "Dodaj wyjazd" }}
+              </button>
+              <button v-if="editingId" class="btn btn--ghost" type="button" @click="cancelEdit">Anuluj</button>
+            </div>
+            <div v-if="formMessage" class="alert mt-3" :class="formOk ? 'alert-success' : 'alert-danger'" role="alert">
+              {{ formMessage }}
+            </div>
+          </form>
+
+          <div v-if="stats" class="row g-3 api-stats">
+            <div class="col-md-4">
+              <div class="card api-card">
+                <div class="card-body">
+                  <p class="card-label">Wyjazdy w bazie</p>
+                  <p class="card-value">{{ stats.rides }}</p>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card api-card">
+                <div class="card-body">
+                  <p class="card-label">Suma kilometrów</p>
+                  <p class="card-value">{{ stats.km }}</p>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card api-card">
+                <div class="card-body">
+                  <p class="card-label">Kategorie</p>
+                  <p class="card-value">{{ stats.categories.length }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rides-toolbar">
+            <div class="rides-filters" role="group" aria-label="Rodzaj trasy">
+              <button
+                v-for="cat in categories"
+                :key="cat.id"
+                type="button"
+                class="chip"
+                :class="{ 'is-active': active === cat.id }"
+                @click="active = cat.id"
+              >
+                {{ cat.label }}
+              </button>
+            </div>
+            <div class="rides-toolbar__side">
+              <label class="form-label" for="ride-sort">Sortowanie</label>
+              <select id="ride-sort" class="form-select" v-model="sort" @change="loadRides">
+                <option value="id">Kolejność dodania</option>
+                <option value="km">Najwięcej kilometrów</option>
+                <option value="cat">Kategoria</option>
+              </select>
+            </div>
+            <p class="rides-stats">{{ filtered.length }} wyjazdów · {{ totalKm }} km</p>
+          </div>
+
+          <div v-if="loading" class="api-loading">
+            <div class="spinner-border text-light" role="status">
+              <span class="visually-hidden">Ładowanie tras</span>
+            </div>
+          </div>
+          <div v-else-if="loadError" class="alert alert-danger" role="alert">{{ loadError }}</div>
+
+          <ul v-else class="ride-grid row g-3">
+            <li class="col-6 col-md-4" v-for="ride in filtered" :key="ride.id">
+              <article class="ride-card">
+                <button type="button" class="ride-card__hit" @click="open(ride)">
+                  <img :src="'/' + ride.image" :alt="ride.tag" />
+                  <span class="ride-card__body">
+                    <span class="ride-card__tag">{{ ride.tag }}</span>
+                    <span class="ride-card__km">{{ ride.km }} km</span>
+                  </span>
+                </button>
+                <div class="ride-card__actions">
+                  <button type="button" class="btn btn--ghost" @click="startEdit(ride)">Edytuj</button>
+                  <button type="button" class="btn btn--ghost" @click="removeRide(ride)">Usuń</button>
+                </div>
+              </article>
+            </li>
+          </ul>
+          <p v-if="!loading && !loadError && filtered.length === 0" class="rides-empty">Brak tras w tej kategorii.</p>
+
+          <Teleport to="body">
+            <div class="modal fade" id="rideModal" tabindex="-1" aria-labelledby="rideModalTitle" aria-hidden="true">
+              <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h3 class="modal-title" id="rideModalTitle">{{ selected ? selected.tag : "Trasa" }}</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+                  </div>
+                  <div class="modal-body" v-if="selected">
+                    <img class="ride-modal__img" :src="'/' + selected.image" :alt="selected.tag" />
+                    <p class="ride-modal__km">{{ selected.km }} km · {{ selected.tag }}</p>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn--ghost" data-bs-dismiss="modal">Zamknij</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Teleport>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>© <span id="year"></span> — strona kanału motocyklowego.</p>
+      <p class="stack-note">Projekt studencki: Flask, Bootstrap 5, pytest. Vue 3 pobiera trasy z API.</p>
+    </footer>
+
+    <script src="/vendor/jquery.min.js"></script>
+    <script src="/vendor/bootstrap.bundle.min.js"></script>
+    <script src="/vendor/vue.global.prod.js"></script>
+    <script src="/config.js"></script>
+    <script src="/main.js"></script>
+    <script src="/trasy.js"></script>
+  </body>
+</html>
