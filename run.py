@@ -1,3 +1,9 @@
+"""Uruchomienie: python run.py
+
+Wymaga pliku .env skopiowanego z .env.example.
+Strona: http://127.0.0.1:8080/
+"""
+
 import os
 
 from dotenv import load_dotenv

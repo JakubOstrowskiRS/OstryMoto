@@ -2,6 +2,37 @@
 
 Aplikacja kanału motocyklowego. Strona główna zostaje wizytówką, a dziennik tras jest osobną stroną dynamiczną. Dane wyjazdów i wiadomości z formularza są w bazie SQLite i przechodzą przez API REST.
 
+## Jak uruchomić
+
+Potrzebny jest Python 3.11 lub nowszy. W folderze projektu uruchom:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe run.py
+```
+
+Na Windows można też kliknąć dwukrotnie `start.bat`. Skrypt sam utworzy środowisko, skopiuje `.env` i uruchomi serwer.
+
+Potem otwórz w przeglądarce:
+
+- strona główna: http://127.0.0.1:8080/
+- dziennik tras: http://127.0.0.1:8080/trasy
+- dokumentacja API: http://127.0.0.1:8080/dokumentacja
+
+Kod edycji na stronie `/trasy` to wartość `ADMIN_TOKEN` z pliku `.env`. Po skopiowaniu `.env.example` jest to `zmien-ten-kod`.
+
+Serwer zatrzymuje się skrótem `Ctrl+C`.
+
+Testy:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+```
+
+Wersja produkcyjna: w `.env` ustaw `FLASK_ENV=production` oraz własne `SECRET_KEY` i `ADMIN_TOKEN`, potem ponownie `run.py`.
+
 ## Co poprawiono po odmowie
 
 Oddana wcześniej wersja była statyczną stroną. Ta wersja ma serwer, bazę i testy.
@@ -33,28 +64,11 @@ Oddana wcześniej wersja była statyczną stroną. Ta wersja ma serwer, bazę i 
 
 Vue 3 pobiera i zapisuje trasy przez API. jQuery obsługuje linki z `config.js` i wysyłkę formularza kontaktu. Żaden z nich nie zastępuje kategorii A, B ani C.
 
-## Uruchomienie
-
-Wymagany jest Python 3.11 lub nowszy.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-Copy-Item .env.example .env
-.\.venv\Scripts\python.exe run.py
-```
-
-Strona: http://127.0.0.1:8080/  
-Dziennik tras: http://127.0.0.1:8080/trasy  
-Dokumentacja API: http://127.0.0.1:8080/dokumentacja
-
-Plik `.env` nie trafia do repozytorium. Wzór jest w `.env.example`.
-
 ## Wersja produkcyjna
 
 W `.env` ustaw `FLASK_ENV=production` oraz własne `SECRET_KEY` i `ADMIN_TOKEN`, potem uruchom ponownie `run.py`. W tym trybie aplikacja startuje na serwerze Waitress, bez trybu debug. Start z domyślnymi kluczami jest blokowany.
 
-Odczyt tras jest publiczny. Dodawanie, edycja i usuwanie wymagają nagłówka `X-Admin-Token` zgodnego z `ADMIN_TOKEN`. Na stronie `/trasy` ten kod wpisuje się w polu „Kod edycji”. Po skopiowaniu `.env.example` kod edycji to wartość `ADMIN_TOKEN`, czyli `zmien-ten-kod`. Plik `.env` nie jest serwowany przez aplikację.
+Odczyt tras jest publiczny. Dodawanie, edycja i usuwanie wymagają nagłówka `X-Admin-Token` zgodnego z `ADMIN_TOKEN`. Plik `.env` nie trafia do repozytorium i nie jest serwowany przez aplikację. Wzór jest w `.env.example`.
 
 ## API
 
